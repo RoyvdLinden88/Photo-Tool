@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Foto-omzetter">
+<meta name="theme-color" content="#1f6b3a">
+<title>Foto-omzetter</title>
+<style>
+:root{--bg:#f3f5f1;--card:#fff;--ink:#16221a;--mute:#5d6b61;--line:#d5dcd3;--acc:#1f6b3a;--accink:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#111713;--card:#1a221c;--ink:#e8efe9;--mute:#9aa99e;--line:#2c382f;--acc:#4cbf74;--accink:#07200f}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{max-width:760px;margin:0 auto;display:grid;gap:14px}
+h1{font-size:1.5rem;margin:4px 0 0}
+h2{font-size:1rem;margin:0}
+p.sub{margin:0;color:var(--mute)}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:12px}
+label{display:grid;gap:4px;font-weight:600;font-size:.9rem}
+input,select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;-webkit-appearance:none;appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:32px}
+input[type=range]{padding:0;border:0;background:none;-webkit-appearance:auto;appearance:auto;height:32px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;cursor:pointer;font-weight:600}
+.drop.over{border-color:var(--acc)}
+.drop small{display:block;font-weight:400;color:var(--mute)}
+button{font:inherit;font-weight:700;padding:12px 10px;border-radius:10px;border:1px solid var(--acc);background:var(--acc);color:var(--accink);cursor:pointer;-webkit-appearance:none}
+button.alt{background:transparent;color:var(--acc)}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.t{position:relative;flex:0 0 auto;width:88px;cursor:pointer}
+.t img{width:88px;height:62px;object-fit:cover;border-radius:8px;border:3px solid transparent;display:block}
+.t.sel img{border-color:var(--acc)}
+.t span{display:block;font-size:.7rem;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t b{position:absolute;top:0;right:0;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;text-align:center;line-height:30px;font-size:1rem}
+.chk{display:flex;align-items:center;gap:10px;font-weight:600}
+.chk input{width:24px;height:24px;-webkit-appearance:auto;appearance:auto}
+#crop{display:block;margin:0 auto;max-width:100%;max-height:60vh;width:auto;height:auto;border-radius:8px;background:#000;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;outline:2px solid var(--line)}
+#cmp{position:relative;border-radius:10px;overflow:hidden;line-height:0;background:#000;--p:50%}
+#cmp canvas{width:100%;height:auto;display:block}
+#after{position:absolute;inset:0;-webkit-clip-path:inset(0 0 0 var(--p));clip-path:inset(0 0 0 var(--p))}
+#line{position:absolute;top:0;bottom:0;left:var(--p);width:3px;margin-left:-1px;background:#fff;box-shadow:0 0 4px #000}
+#pos{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
+.tag{position:absolute;top:8px;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff;font-size:.75rem;line-height:1.4}
+#links a{display:block;padding:8px 0;color:var(--acc);font-weight:600}
+.hint{color:var(--mute);font-size:.85rem;margin:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Foto-omzetter</h1>
+<p class="sub">Alles draait lokaal in je browser. Foto's worden nergens naartoe gestuurd.</p>
+
+<section>
+  <label class="drop" id="drop" for="files">Kies foto's of sleep ze hierheen<small>Meerdere tegelijk mogelijk, elk formaat</small></label>
+  <input id="files" type="file" accept="image/*" multiple hidden>
+  <div class="thumbs" id="thumbs"></div>
+</section>
+
+<section>
+  <div class="row">
+    <label>Formaat
+      <select id="size">
+        <option value="1920x1080" selected>1920 × 1080 (16:9)</option>
+        <option value="1280x720">1280 × 720 (16:9)</option>
+        <option value="1600x1200">1600 × 1200 (4:3)</option>
+        <option value="1620x1080">1620 × 1080 (3:2)</option>
+        <option value="1080x1080">1080 × 1080 (vierkant)</option>
+        <option value="1080x1350">1080 × 1350 (staand 4:5)</option>
+        <option value="custom">Eigen formaat…</option>
+      </select>
+    </label>
+    <label>Bestandsnaam
+      <input id="name" value="wedstrijd" autocapitalize="off" autocorrect="off" autocomplete="off">
+    </label>
+  </div>
+  <div class="row" id="custom" hidden>
+    <label>Breedte (px)<input id="cw" type="number" inputmode="numeric" value="1920" min="16" max="4000"></label>
+    <label>Hoogte (px)<input id="ch" type="number" inputmode="numeric" value="1080" min="16" max="4000"></label>
+  </div>
+  <label>JPG-kwaliteit: <span id="qv">90</span>%
+    <input id="q" type="range" min="50" max="100" value="90">
+  </label>
+  <p class="hint" id="example"></p>
+</section>
+
+<section id="cropsec" hidden>
+  <h2 id="ctitle">Uitsnede</h2>
+  <canvas id="crop"></canvas>
+  <p class="hint">Sleep in het beeld om de foto te verschuiven. Knijp met twee vingers om in of uit te zoomen (op de computer: scrollwiel).</p>
+  <label>Zoom: <span id="zv">100</span>%
+    <input id="zoom" type="range" min="100" max="400" value="100">
+  </label>
+  <div class="row3">
+    <button class="alt" id="bfill">Vullen</button>
+    <button class="alt" id="bfull">Hele foto</button>
+    <button class="alt" id="bcen">Centreren</button>
+  </div>
+  <div class="row">
+    <button class="alt" id="allfill">Alle foto's: vullen</button>
+    <button class="alt" id="allfull">Alle foto's: hele foto</button>
+  </div>
+</section>
+
+<section>
+  <label class="chk"><input type="checkbox" id="enh"> Automatisch verbeteren (contrast, helderheid, kleur)</label>
+  <label id="kwrap" hidden>Sterkte: <span id="kv">70</span>%
+    <input id="k" type="range" min="0" max="100" value="70">
+  </label>
+  <div id="prev" hidden>
+    <div id="cmp">
+      <canvas id="before"></canvas><canvas id="after"></canvas>
+      <div id="line"></div>
+      <span class="tag" style="left:8px">Voor</span><span class="tag" style="right:8px">Na</span>
+      <input id="pos" type="range" min="0" max="100" value="50" aria-label="Verschuif tussen voor en na">
+    </div>
+    <p class="hint">Sleep over de foto om voor en na te vergelijken. Het voorbeeld hoort bij de foto die je hierboven hebt geselecteerd.</p>
+  </div>
+</section>
+
+<section>
+  <button id="go" disabled>Foto's omzetten</button>
+  <p class="hint" id="status"></p>
+  <div id="results" hidden>
+    <div class="row">
+      <button id="sharebtn" hidden>Opslaan / delen</button>
+      <button id="zipbtn">Download als ZIP</button>
+    </div>
+    <p class="hint" id="rhint"></p>
+    <div id="links"></div>
+  </div>
+</section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s);
+let items=[],sel=0,tok=0,cur=null,out=[],pend=0;
+
+// ---------- instellingen ----------
+function clamp(v){return Math.min(4000,Math.max(16,Math.round(v)||1920))}
+function size(){const v=$('#size').value;return v==='custom'?[clamp($('#cw').value),clamp($('#ch').value)]:v.split('x').map(Number)}
+function base(){return $('#name').value.trim().replace(/[^\w\-]+/g,'_')||'foto'}
+function example(){$('#example').textContent=`Resultaat: ${base()}1.jpg, ${base()}2.jpg, … op ${size().join(' × ')} px`}
+['size','name','cw','ch'].forEach(i=>$('#'+i).addEventListener('input',()=>{$('#custom').hidden=$('#size').value!=='custom';example();list();redraw()}));
+$('#q').oninput=()=>$('#qv').textContent=$('#q').value;
+$('#k').oninput=()=>{$('#kv').textContent=$('#k').value;redraw()};
+$('#enh').onchange=()=>{$('#kwrap').hidden=$('#prev').hidden=!$('#enh').checked;redraw()};
+$('#pos').oninput=()=>$('#cmp').style.setProperty('--p',$('#pos').value+'%');
+example();
+
+// ---------- bestanden ----------
+function add(files){
+  const first=!items.length;
+  for(const f of files)if(f.type.startsWith('image/')||/\.(heic|heif)$/i.test(f.name))items.push({file:f,url:URL.createObjectURL(f),z:1,px:.5,py:.5,full:false});
+  list();if(first)loadSel();
+}
+$('#files').onchange=e=>{add(e.target.files);e.target.value=''};
+const drop=$('#drop');
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>add(e.dataTransfer.files));
+
+function list(){
+  const t=$('#thumbs');t.innerHTML='';
+  items.forEach((it,i)=>{
+    const d=document.createElement('div');d.className='t'+(i===sel?' sel':'');
+    d.innerHTML=`<img src="${it.url}" alt=""><b role="button" aria-label="Verwijder">×</b><span>${base()}${i+1}.jpg</span>`;
+    d.onclick=e=>{
+      if(e.target.tagName==='B'){URL.revokeObjectURL(it.url);items.splice(i,1);if(sel>i||sel>=items.length)sel=Math.max(0,sel-1);list();loadSel()}
+      else if(i!==sel){sel=i;list();loadSel()}
+    };
+    t.appendChild(d);
+  });
+  $('#go').disabled=!items.length;
+  $('#go').textContent=items.length?`${items.length} foto${items.length>1?"'s":''} omzetten`:"Foto's omzetten";
+  $('#ctitle').textContent=items.length?`Uitsnede foto ${sel+1} van ${items.length}`:'Uitsnede';
+}
+
+// ---------- uitsnede ----------
+async function load(file){
+  try{return await createImageBitmap(file,{imageOrientation:'from-image'})}
+  catch{return await createImageBitmap(file)}
+}
+function geom(src,W,H,o){
+  const bw=src.width,bh=src.height,cov=Math.max(W/bw,H/bh),zm=Math.min(W/bw,H/bh)/cov;
+  const z=o.full?zm:Math.min(4,Math.max(zm,o.z)),s=cov*z,w=bw*s,h=bh*s;
+  const x=w<=W?(W-w)/2:Math.min(0,Math.max(W-w,W/2-o.px*w));
+  const y=h<=H?(H-h)/2:Math.min(0,Math.max(H-h,H/2-o.py*h));
+  return{z,zm,w,h,x,y};
+}
+function fix(o,W,H){const g=geom(cur.src,W,H,o);o.px=(W/2-g.x)/g.w;o.py=(H/2-g.y)/g.h;if(!o.full)o.z=g.z}
+function render(src,W,H,o){
+  const c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d'),g=geom(src,W,H,o);
+  x.imageSmoothingQuality='high';x.fillStyle='#000';x.fillRect(0,0,W,H);x.drawImage(src,g.x,g.y,g.w,g.h);return c;
+}
+async function loadSel(){
+  const my=++tok;
+  if(!items.length){cur=null;$('#cropsec').hidden=true;return}
+  const bmp=await load(items[sel].file);
+  if(my!==tok){bmp.close&&bmp.close();return}
+  // verkleinde kopie voor het voorbeeld (spaart geheugen op de telefoon)
+  const sc=Math.min(1,1600/Math.max(bmp.width,bmp.height)),s=document.createElement('canvas');
+  s.width=Math.round(bmp.width*sc);s.height=Math.round(bmp.height*sc);
+  const x=s.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,s.width,s.height);bmp.close&&bmp.close();
+  cur={src:s};$('#cropsec').hidden=false;draw();
+}
+function redraw(){if(pend)return;pend=requestAnimationFrame(()=>{pend=0;draw()})}
+function draw(){
+  if(!cur||!items.length)return;
+  const[W,H]=size(),sc=Math.min(1,720/Math.max(W,H)),pw=Math.round(W*sc),ph=Math.round(H*sc),o=items[sel];
+  fix(o,pw,ph);
+  const f=render(cur.src,pw,ph,o),g=geom(cur.src,pw,ph,o),c=$('#crop');
+  if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph}
+  c.getContext('2d').drawImage(f,0,0);
+  const zs=$('#zoom');zs.min=Math.floor(g.zm*100);zs.value=Math.round(g.z*100);$('#zv').textContent=Math.round(g.z*100);
+  if($('#enh').checked){
+    const b=$('#before'),a=$('#after');
+    if(b.width!==pw||b.height!==ph){b.width=a.width=pw;b.height=a.height=ph}
+    b.getContext('2d').drawImage(f,0,0);a.getContext('2d').drawImage(f,0,0);enhance(a,$('#k').value/100);
+  }
+}
+// slepen en knijpen
+const crop=$('#crop'),P=new Map();
+crop.addEventListener('pointerdown',e=>{crop.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY])});
+['pointerup','pointercancel'].forEach(ev=>crop.addEventListener(ev,e=>P.delete(e.pointerId)));
+crop.addEventListener('pointermove',e=>{
+  if(!P.has(e.pointerId)||!cur)return;
+  const old=[...P.values()],prev=P.get(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);
+  const o=items[sel],W=crop.width,H=crop.height,r=crop.getBoundingClientRect(),g=geom(cur.src,W,H,o);
+  if(P.size===1){o.full=false;o.z=g.z;o.px-=(e.clientX-prev[0])/r.width*W/g.w;o.py-=(e.clientY-prev[1])/r.height*H/g.h}
+  else if(P.size===2){
+    const n=[...P.values()],od=Math.hypot(old[0][0]-old[1][0],old[0][1]-old[1][1]),nd=Math.hypot(n[0][0]-n[1][0],n[0][1]-n[1][1]);
+    if(od>0){o.full=false;o.z=g.z*nd/od}
+  }
+  redraw();
+});
+crop.addEventListener('wheel',e=>{
+  if(!cur)return;e.preventDefault();
+  const o=items[sel],g=geom(cur.src,crop.width,crop.height,o);o.full=false;o.z=g.z*(e.deltaY<0?1.08:.93);redraw();
+},{passive:false});
+$('#zoom').oninput=e=>{const o=items[sel];o.full=false;o.z=e.target.value/100;redraw()};
+function setOne(o,m){o.px=o.py=.5;if(m==='full')o.full=true;else if(m==='fill'){o.full=false;o.z=1}}
+$('#bfill').onclick=()=>{setOne(items[sel],'fill');redraw()};
+$('#bfull').onclick=()=>{setOne(items[sel],'full');redraw()};
+$('#bcen').onclick=()=>{setOne(items[sel],'');redraw()};
+$('#allfill').onclick=()=>{items.forEach(o=>setOne(o,'fill'));redraw()};
+$('#allfull').onclick=()=>{items.forEach(o=>setOne(o,'full'));redraw()};
+
+// ---------- automatisch verbeteren ----------
+function enhance(c,k){
+  if(k<=0)return;
+  const x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height),p=d.data;
+  const h=new Uint32Array(256);let n=0,sum=0;
+  for(let i=0;i<p.length;i+=4){const y=(p[i]*299+p[i+1]*587+p[i+2]*114)/1000|0;if(y>2){h[y]++;n++;sum+=y}}
+  if(!n)return;
+  let a=0,lo=0,hi=255;
+  for(let i=0;i<256;i++){a+=h[i];if(a>=n*.005){lo=i;break}}
+  a=0;for(let i=255;i>=0;i--){a+=h[i];if(a>=n*.005){hi=i;break}}
+  if(hi-lo<40){lo=0;hi=255}
+  const mean=Math.min(.95,Math.max(.05,(sum/n-lo)/(hi-lo)));
+  const g=Math.min(1.3,Math.max(.7,Math.log(.45)/Math.log(mean)));
+  const lut=new Float32Array(256);
+  for(let i=0;i<256;i++)lut[i]=255*Math.pow(Math.min(1,Math.max(0,(i-lo)/(hi-lo))),g);
+  for(let i=0;i<p.length;i+=4){
+    let r=lut[p[i]],gg=lut[p[i+1]],b=lut[p[i+2]];
+    const l=.299*r+.587*gg+.114*b;
+    r=l+(r-l)*1.12;gg=l+(gg-l)*1.12;b=l+(b-l)*1.12;
+    p[i]+=(r-p[i])*k;p[i+1]+=(gg-p[i+1])*k;p[i+2]+=(b-p[i+2])*k;
+  }
+  x.putImageData(d,0,0);
+}
+
+// ---------- ZIP (zonder compressie, JPG is al gecomprimeerd) ----------
+function crc(u){
+  const t=crc.t||(crc.t=Array.from({length:256},(_,n)=>{let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;return c>>>0}));
+  let r=-1;for(let i=0;i<u.length;i++)r=t[(r^u[i])&255]^(r>>>8);return(r^-1)>>>0;
+}
+async function zip(files){
+  const parts=[],cd=[],enc=new TextEncoder();let off=0,cs=0;
+  for(const f of files){
+    const data=new Uint8Array(await f.arrayBuffer()),nm=enc.encode(f.name),c=crc(data);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(12,0x21,true);
+    h.setUint32(14,c,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nm.length,true);
+    parts.push(h,nm,data);
+    const e=new DataView(new ArrayBuffer(46));
+    e.setUint32(0,0x02014b50,true);e.setUint16(4,20,true);e.setUint16(6,20,true);e.setUint16(8,0x0800,true);e.setUint16(14,0x21,true);
+    e.setUint32(16,c,true);e.setUint32(20,data.length,true);e.setUint32(24,data.length,true);e.setUint16(28,nm.length,true);e.setUint32(42,off,true);
+    cd.push(e,nm);off+=30+nm.length+data.length;cs+=46+nm.length;
+  }
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,cs,true);end.setUint32(16,off,true);
+  return new Blob([...parts,...cd,end],{type:'application/zip'});
+}
+function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+
+// ---------- omzetten ----------
+$('#go').onclick=async()=>{
+  const go=$('#go'),st=$('#status');go.disabled=true;$('#results').hidden=true;out=[];
+  const[W,H]=size(),q=$('#q').value/100,on=$('#enh').checked,k=$('#k').value/100,nm=base();
+  try{
+    for(let i=0;i<items.length;i++){
+      st.textContent=`Bezig met foto ${i+1} van ${items.length}…`;
+      await new Promise(r=>setTimeout(r,30));
+      const bmp=await load(items[i].file),c=render(bmp,W,H,items[i]);bmp.close&&bmp.close();
+      if(on)enhance(c,k);
+      const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));
+      if(!blob)throw new Error('Foto te groot voor deze browser');
+      out.push(new File([blob],`${nm}${i+1}.jpg`,{type:'image/jpeg'}));
+      c.width=c.height=0;
+    }
+    st.textContent=`Klaar: ${out.length} foto${out.length>1?"'s":''} van ${W} × ${H} px.`;
+    const L=$('#links');L.innerHTML='';
+    out.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.textContent=`${f.name} (${Math.round(f.size/1024)} kB)`;L.appendChild(a)});
+    const canShare=!!(navigator.canShare&&navigator.canShare({files:out}));
+    $('#sharebtn').hidden=!canShare;$('#zipbtn').className=canShare?'alt':'';
+    $('#rhint').textContent=canShare?'Op je telefoon: kies "Opslaan / delen" en daarna "Bewaar afbeeldingen" om ze in je Foto\'s te zetten.':'';
+    $('#results').hidden=false;
+  }catch(e){st.textContent='Er ging iets mis: '+e.message}
+  go.disabled=false;
+};
+$('#zipbtn').onclick=async()=>save(await zip(out),base()+'.zip');
+$('#sharebtn').onclick=async()=>{try{await navigator.share({files:out})}catch(e){}};
+</script>
+</body>
+</html>
